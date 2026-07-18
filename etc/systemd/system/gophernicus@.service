@@ -1,0 +1,100 @@
+[Unit]
+Description=Gophernicus Gopher Server
+Documentation=man:gophernicus(8)
+After=network-online.target
+Wants=network-online.target
+# Ensure file exist and not empty
+#AssertFileNotEmpty=/etc/default/gophernicus
+#AssertFileNotEmpty=/etc/sysconfig/gophernicus
+# Ensure gopher root directory exist
+#AssertPathIsDirectory=/srv/gopher
+#AssertPathIsDirectory=/var/gopher
+
+[Service]
+# See https://bit.ly/systemd-unit-nobody
+# See https://bit.ly/systemd-unit-dynusrs
+DynamicUser=yes
+# DynamicUser=yes implies:
+# + ProtectSystem=strict
+# + ProtectHome=read-only
+# + PrivateTmp=yes
+# + RemoveIPC=yes
+
+# Source env from Gophernicus options file
+#EnvironmentFile=/etc/default/gophernicus
+#EnvironmentFile=/etc/sysconfig/gophernicus
+
+# Use embedded Gophernicus options (override)
+# simple, for direct connections (intranet)
+#Environment="OPTIONS=-A admin@dacbarbos.eu -L Romania -nv -nu -nx"
+# gopher over TLS via Stunnel proxy (internet)
+Environment="OPTIONS=-A admin@dacbarbos.eu -L Romania -nv -nu -nx -T 57070"
+
+# Create the gopher root directory (=-)
+# NB: better create it manually (outside the unit),
+# to avoid the unnecessary hurdle (+err highlight).
+#ExecStartPre=-/usr/bin/mkdir /srv/gopher
+#ExecStartPre=-/usr/bin/mkdir /var/gopher
+
+# Start the Service
+ExecStart=/usr/local/sbin/gophernicus $OPTIONS
+# Reload the Service
+#ExecReload=/usr/bin/kill -HUP $MAINPID
+# Stop the Service
+#ExecStop=/usr/bin/kill -SIGTERM $MAINPID
+
+# Harden the Service security exposure 👇
+# systemd-analyze security gophernicus@.service |tail -1
+# → Overall exposure level for gophernicus@.service: 3.2 OK 🙂
+
+# Sandbox FS
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+PrivateDevices=yes
+PrivateUsers=yes
+
+# Sandbox Network
+IPAddressDeny=any
+# IPv4-Allow list
+IPAddressAllow=127.0.0.0/8 10.0.0.0/8 100.64.0.0/10 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 57.129.98.79/32 54.37.79.68/32
+# IPv6-Allow list
+IPAddressAllow=fc00::/7 fe80::/10
+RestrictAddressFamilies=AF_INET AF_INET6
+
+# Sandbox Syscalls
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+#SystemCallFilter=~@cpu-emulation @debug @module @mount @obsolete @privileged @raw-io @reboot @resources @swap
+SystemCallErrorNumber=EPERM
+
+# Sandbox misc
+KeyringMode=private
+NoNewPrivileges=yes
+PrivateBPF=yes
+UMask=0277
+
+# Restart behaviour
+Restart=on-failure
+RestartSec=5
+SuccessExitStatus=1
+# I/O configuration
+StandardInput=socket
+StandardOutput=socket
+StandardError=journal
+# Service type
+Type=exec
+
+[Install]
+WantedBy=multi-user.target

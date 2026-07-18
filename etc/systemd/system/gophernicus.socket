@@ -1,0 +1,13 @@
+[Unit]
+Description=Gophernicus Gopher Server Socket
+PartOf=gophernicus@.service
+
+[Socket]
+ListenStream=70
+Accept=yes
+KeepAlive=true
+MaxConnections=100
+NoDelay=true
+
+[Install]
+WantedBy=sockets.target

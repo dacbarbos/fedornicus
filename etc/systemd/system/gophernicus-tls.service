@@ -1,0 +1,87 @@
+[Unit]
+Description=Gopher over TLS via Stunnel proxy
+Documentation=man:stunnel(8)
+After=gophernicus.socket
+# Ensure the required files exist and not empty
+AssertFileNotEmpty=/etc/stunnel/gophernicus-tls.conf
+AssertFileNotEmpty=/etc/pki/tls/misc/gophernicus-tls.pem
+Requires=gophernicus.socket
+
+[Service]
+# See https://bit.ly/systemd-unit-nobody
+# See https://bit.ly/systemd-unit-dynusrs
+DynamicUser=yes
+# DynamicUser=yes implies:
+# + ProtectSystem=strict
+# + ProtectHome=read-only
+# + PrivateTmp=yes
+# + RemoveIPC=yes
+
+# The SSL/TLS certificate file (for Stunnel service instance)
+Environment=SSL_CERT_FILE=/etc/pki/tls/misc/gophernicus-tls.pem
+# The instance configuration file (for Stunnel service)
+Environment=STUNNEL_CONF=/etc/stunnel/gophernicus-tls.conf
+
+# Set the supplementary group!
+SupplementaryGroups=stunnel-cert
+
+# Start the Service
+ExecStart=/usr/bin/stunnel $STUNNEL_CONF
+# Reload the Service
+#ExecReload=/usr/bin/kill -HUP $MAINPID
+# Stop the Service
+#ExecStop=/usr/bin/kill -SIGTERM $MAINPID
+
+# Harden the Service security exposure 👇
+# systemd-analyze security gophernicus-tls.service |tail -1
+# → Overall exposure level for gophernicus-tls.service: 3.2 OK 🙂
+
+# Sandbox FS
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+ProtectKernelModules=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+PrivateDevices=yes
+PrivateUsers=yes
+# The SupplementaryGroup will make this work!
+ReadOnlyPaths=/etc/pki/tls/misc/gophernicus-tls.pem
+
+# Sandbox Network
+IPAddressDeny=any
+# IPv4-Allow list
+IPAddressAllow=127.0.0.0/8 10.0.0.0/8 100.64.0.0/10 169.254.0.0/16 172.16.0.0/12 192.168.0.0/16 57.129.98.79/32 54.37.79.68/32
+# IPv6-Allow list
+IPAddressAllow=fc00::/7 fe80::/10
+RestrictAddressFamilies=AF_INET AF_INET6
+
+# Sandbox Syscalls
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+RestrictNamespaces=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@cpu-emulation @debug @module @mount @obsolete @privileged @raw-io @reboot @swap
+SystemCallErrorNumber=EPERM
+
+# Sandbox misc
+KeyringMode=private
+NoNewPrivileges=yes
+PrivateBPF=yes
+UMask=0277
+
+# Restart behaviour
+Restart=on-failure
+RestartSec=10
+# Service type
+Type=exec
+
+[Install]
+#WantedBy=gophernicus.socket
+WantedBy=multi-user.target
