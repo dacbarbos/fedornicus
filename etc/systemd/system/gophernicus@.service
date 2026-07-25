@@ -26,9 +26,9 @@ DynamicUser=yes
 
 # Use embedded Gophernicus options (override)
 # simple, for direct connections (intranet)
-#Environment="OPTIONS=-A admin@dacbarbos.eu -L Romania -nv -nu -nx"
+#Environment="OPTIONS=-nv -nq -na -nt -nu -nx"
 # gopher over TLS via Stunnel proxy (internet)
-Environment="OPTIONS=-A admin@dacbarbos.eu -L Romania -nv -nu -nx -T 57070"
+Environment="OPTIONS=-nv -nq -na -nt -nu -nx -T 57070"
 
 # Create the gopher root directory (=-)
 # NB: better create it manually (outside the unit),
