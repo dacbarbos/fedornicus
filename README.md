@@ -65,7 +65,7 @@ sudo ss -tulpn |grep 70
 ```
 sudo dnf -y install lynx
 lynx gopher://$HOSTNAME
-cargo install ncgopher
+cargo install --git https://github.com/orgcontrib/ncgopher
 ncgopher gopher://$HOSTNAME:57070
 # only ncgopher seems to be TLS aware
 ```
